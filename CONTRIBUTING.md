@@ -40,7 +40,6 @@ Everything described in sections 2 to 12 was checked against LiquidRed **1.3.0**
 
 **How to read it:** if you are new to graphics, read in order and use the glossary (section 3) whenever a word is unfamiliar. Every formula is introduced with the question it answers, each symbol is defined, and the steps are shown one at a time. If you already know graphics, jump to section 12 to see which roadmap issue touches which file.
 
-**Pictures still to be made:** a few ideas here are much easier to see than to read. Where a diagram would help, this guide has an **Image needed** box with a suggested file name and a prompt describing exactly what to draw. If you make one (by hand, in a drawing tool, or with an image generator), save it under `docs/img/`, replace the box with `![short description](docs/img/<file name>)`, and keep the text explanation next to it.
 
 ## Contents
 
@@ -193,8 +192,7 @@ Everything below depends on these conventions. Please read them before changing 
 
 The camera starts at `z = -1` by default (`Camera(x=0, y=0, z=-1)`), so a point at `z = 0` is one unit in front of it.
 
-> **Image needed:** `docs/img/axes.png`
-> **Prompt:** A clean, flat technical illustration on a white background of a 3D coordinate system as used by a first-person game camera. A small stylized camera sits at the origin, looking into the scene. Draw three labelled arrows from the origin: a red arrow pointing right labelled "+x (right)", a green arrow pointing DOWN labelled "+y (down)" with a small note "up is -y", and a blue arrow pointing away from the viewer into the scene labelled "+z (forward)". Add a curved arrow around the vertical axis labelled "+yaw turns right" and a curved arrow around the x axis labelled "+pitch looks down". Inset in a corner: a small rectangle representing the screen, with "(0, 0)" at the top-left corner and arrows "x →" along the top edge and "y ↓" along the left edge. Simple sans-serif labels, no shading, no extra decoration.
+![LiquidRed axes seen from behind the camera: +x right, +y down, +z forward into the screen; +yaw turns right, +pitch looks down; screen origin (0, 0) at the top-left](docs/img/axes.png)
 
 ---
 
@@ -229,8 +227,7 @@ Seen from above (the eye at the bottom-left, looking right):
                screen
 ```
 
-> **Image needed:** `docs/img/projection-pinhole.png`
-> **Prompt:** A clean, flat, top-down technical diagram on a white background explaining pinhole perspective projection. On the left, a small eye icon labelled "E (eye)". A horizontal dashed line runs from the eye to the right, labelled "straight ahead". A vertical line segment stands a short distance to the right of the eye, labelled "screen"; the horizontal distance from the eye to the screen is marked with a dimension arrow labelled "F". Far to the right, a dot labelled "P" sits above the dashed line; the horizontal distance from the eye to P is marked "d" and the vertical distance from the dashed line up to P is marked "X". A solid red ray goes from the eye to P and crosses the screen; the height of that crossing point above the dashed line is marked "x_s". Shade the small triangle (eye, screen crossing, foot on the screen) in light blue and the big triangle (eye, P, foot below P) in light orange to show they are similar triangles. Caption at the bottom: "x_s / F = X / d". Sans-serif labels, no 3D effects.
+![Pinhole projection seen from above: the ray from the eye E to P crosses the screen at x_s; the similar triangles give x_s / F = X / d](docs/img/projection_pinhole.png)
 
 Two right triangles share the angle at the eye:
 
@@ -291,8 +288,7 @@ The divide uses `d = z + f`. It becomes zero when `z = -f`. So the **eye is `f` 
 
 Also, `max(..., 0.01)` guards against dividing by zero or a negative number, but it hides a problem: a point behind the eye is treated as if it were just in front of it. For the point `(2, -1, -5)` above, `d` would be 0, the clamp makes it 0.01, and the result is `x_s = 10032`, `y_s = -4984`, nowhere near the screen. A triangle with one such vertex becomes a giant wrong shape. Fixing this by *clipping* is **Issue [#18](https://github.com/Ibrahim2750mi/Liquid-Red/issues/18)**.
 
-> **Image needed:** `docs/img/near-plane-clipping.png`
-> **Prompt:** A two-panel, flat, top-down technical diagram on a white background. In both panels, an eye icon on the left looks to the right, and a vertical dashed line just in front of the eye is labelled "near plane". A triangle has two corners to the right of the near plane (in front of the eye) and one corner to the left of it, behind the eye. Left panel titled "Today: clamp": the corner behind the eye is shown being pushed to just in front of the eye, and the projected triangle on a small screen inset is drawn huge and stretched off the edges, in red, labelled "giant wrong shape". Right panel titled "Issue #18: clip": the triangle is cut along the near plane with scissors; the part behind the plane is greyed out and discarded, and the remaining part in front (a four-sided shape) is split by a dotted line into two triangles, in green, labelled "1 or 2 clean triangles". Sans-serif labels, flat colours.
+![Left: today a corner behind the eye is clamped and the triangle becomes a giant wrong shape. Right: with clipping, the part behind the near plane is cut away, leaving 1 or 2 clean triangles](docs/img/near_plane_clipping.png)
 
 ### 5.6 Why triangles?
 
@@ -333,8 +329,7 @@ z' = x * sin(yaw) + z * cos(yaw)
 
 Sanity check with a quarter turn (`theta = pi/2`, so `cos = 0`, `sin = 1`): the point `(1, 0)` becomes `(0, 1)`. The x axis swings onto the z axis, as expected.
 
-> **Image needed:** `docs/img/rotation-2d.png`
-> **Prompt:** A clean, flat 2D math diagram on a white background. Horizontal axis labelled "x", vertical axis labelled "z", origin at the centre. A blue dot labelled "(x, z)" at distance r from the origin, joined to the origin by a blue line; the angle between the x axis and this line is marked "phi". A second, orange dot labelled "(x', z')" at the same distance r, joined to the origin by an orange line, rotated further counter-clockwise; the angle between the blue line and the orange line is marked "theta". A dotted circular arc of radius r connects the two dots to show the distance stays the same. Under the diagram, two lines of text: "x' = x cos(theta) - z sin(theta)" and "z' = x sin(theta) + z cos(theta)". Sans-serif labels, no shading.
+![Rotating the point (x, z) by angle theta keeps its distance r and gives (x', z')](docs/img/rotating_2d.png)
 
 ### 6.2 The library rotates the world, not the camera
 
@@ -358,8 +353,7 @@ Concrete example with a quarter turn (`yaw = pi/2`): the world point `(0, 0, 10)
 
 > **Rule of thumb:** to turn the camera one way, rotate the world the other way. Think of sitting in a train: when the train turns right, the scenery outside appears to swing left. This is why the math for *placing an object* in the world is the mirror image (the transpose, see glossary) of the camera's math. See Issue [#15](https://github.com/Ibrahim2750mi/Liquid-Red/issues/15).
 
-> **Image needed:** `docs/img/rotate-world-not-camera.png`
-> **Prompt:** A two-panel, flat, top-down technical illustration on a white background, panels side by side with an arrow between them. Left panel titled "World space": a small camera icon at the centre, rotated to face toward the upper-right (heading labelled "yaw = a"); a tree icon placed straight ahead of the camera along its heading, and a house icon to the camera's left. Right panel titled "Camera space (after the yaw step)": the same camera icon now at the centre facing straight up (labelled "+z, straight ahead"); the tree is now directly above it on the +z axis, and the house is still to the camera's left; faint ghost copies of the tree and house show their old positions, with curved arrows showing the whole scene turned around the camera. Caption under the arrow: "the world is rotated, the camera stays still". Sans-serif labels, soft flat colours.
+![The yaw step rotates the world counter-clockwise around the camera so that what the camera faces ends up straight ahead on +z](docs/img/rotate_world_not_camera.png)
 
 ### 6.3 Pitch, and why order matters
 
@@ -433,8 +427,7 @@ w3 = E_v1v2(P) / area      (area of triangle P-v1-v2, as a fraction of the whole
 
 Connecting `P` to the three corners cuts the big triangle into three small ones. Each weight is the size of the small triangle that does **not** touch its own corner: `w1` uses the piece made of `P`, `v2` and `v3`. So when `P` moves toward `v1`, that piece grows and `w1` grows; at `v1` itself, `w1 = 1` and the other two are 0.
 
-> **Image needed:** `docs/img/barycentric.png`
-> **Prompt:** A clean, flat 2D diagram on a white background. A large triangle with corners labelled "v1" (bottom-left), "v2" (bottom-right) and "v3" (top). A black dot labelled "P" inside the triangle, a little closer to v1. Thin lines from P to each corner split the triangle into three smaller triangles, each filled with a different soft colour: the piece P-v2-v3 (the one opposite v1) in light red labelled "w1", the piece P-v3-v1 (opposite v2) in light green labelled "w2", the piece P-v1-v2 (opposite v3) in light blue labelled "w3". Make each label's colour match the corner it belongs to with a small matching dot on that corner. Caption: "each weight = area of the piece opposite its corner / total area; w1 + w2 + w3 = 1". Sans-serif labels.
+![Point P splits the triangle into three pieces; each weight is the area of the piece opposite its corner divided by the total area, and w1 + w2 + w3 = 1](docs/img/barycentric.png)
 
 Three facts make these useful:
 
@@ -500,8 +493,7 @@ I = n . L = cos(angle between n and L)
 
 Why cosine? Picture a beam of light with a fixed cross-section area `A`. If it hits the surface head-on, it covers area `A`. If the surface is tilted by an angle `theta`, the same beam is spread over a bigger area `A / cos(theta)`, so each bit of surface gets a share `cos(theta)` as much light. Head-on gives 1, a tilt of 60 degrees gives 0.5, and a surface edge-on gives 0. (This is also why the ground is warmer at noon than in the evening: the same sunlight is spread over less ground when the sun is high.)
 
-> **Image needed:** `docs/img/lambert.png`
-> **Prompt:** A clean, flat technical illustration on a white background in three panels side by side, each showing a yellow beam of parallel light rays of the same width coming down from the top onto a grey flat surface seen from the side. Panel 1: surface horizontal, beam hits head-on, the lit patch is short, label "theta = 0°, brightness 1.0". Panel 2: surface tilted 60°, the same beam spreads over a patch twice as long, label "theta = 60°, brightness 0.5". Panel 3: surface vertical, parallel to the rays, no lit patch, label "theta = 90°, brightness 0". In each panel draw the surface normal as a short black arrow labelled "n" and the direction toward the light as a yellow arrow labelled "L", with the angle between them marked "theta". Caption: "brightness = cos(theta) = n · L". Sans-serif labels, no gradients.
+![Lambert's law: the same beam spreads over a longer patch as the surface tilts, so brightness = cos(theta) = n . L](docs/img/lambert.png)
 
 ### 8.3 What the library does
 
