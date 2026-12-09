@@ -115,7 +115,10 @@ async function checkReactions({ github, context, core }) {
   for (const q of questions) {
     const login = markedUser(q.body);
     const number = Number(q.issue_url.split("/").pop());
-    const remove = () => github.rest.issues.deleteComment({ owner, repo, comment_id: q.id });
+    const remove = () =>
+      github.rest.issues.deleteComment({ owner, repo, comment_id: q.id }).catch((e) => {
+        if (e.status !== 404) throw e; // already removed by an earlier check
+      });
 
     const reactions = await github.paginate(github.rest.reactions.listForIssueComment, {
       owner, repo, comment_id: q.id, content: "+1", per_page: 100,

@@ -3,19 +3,21 @@ name: Issue claim bot
 on:
   issue_comment:
     types: [created]
+  # GitHub has no event for reactions, so the thumbs-up check runs on a timer
+  # and also after every issue comment. Scheduled runs can be late or skipped
+  # when GitHub is busy, which is why comments trigger the check too.
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "4-59/10 * * * *"
   workflow_dispatch:
 
 permissions:
   issues: write
 
-concurrency:
-  group: claim-bot-${{ github.event_name == 'issue_comment' && github.event.issue.number || 'reactions' }}
-
 jobs:
   ask:
     if: github.event_name == 'issue_comment' && !github.event.issue.pull_request
+    concurrency:
+      group: claim-bot-ask-${{ github.event.issue.number }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +30,9 @@ jobs:
             await bot.onComment({ github, context, core });
 
   assign:
-    if: github.event_name != 'issue_comment'
+    # One check at a time; a newer queued check replaces an older queued one.
+    concurrency:
+      group: claim-bot-assign
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
