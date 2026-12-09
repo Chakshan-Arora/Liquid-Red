@@ -1,6 +1,6 @@
 # Contributing to LiquidRed
 
-Thanks for helping out. This guide has two jobs:
+This guide has two jobs:
 
 1. Explain **how the engine works**, step by step, so you can change it with confidence: how 3D is produced from flat numbers, how the camera turns, how light and shading work, how pixels reach the window, and how key presses reach the camera.
 2. Describe a **suggested workflow** for contributing (these are proposals; if the repository already has its own conventions, follow those).
