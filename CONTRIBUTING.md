@@ -4,7 +4,9 @@
 
 ### What P0, P1 and P2 mean
 
-Every roadmap issue has exactly one priority label. The [issue list](https://github.com/Ibrahim2750mi/Liquid-Red/issues) shows P0 issues at the top, then P1, then P2.
+Every roadmap issue has exactly one priority label. To see one priority at a time, use these filtered lists: [P0 issues](https://github.com/Ibrahim2750mi/Liquid-Red/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [P1 issues](https://github.com/Ibrahim2750mi/Liquid-Red/issues?q=is%3Aissue%20is%3Aopen%20label%3AP1) · [P2 issues](https://github.com/Ibrahim2750mi/Liquid-Red/issues?q=is%3Aissue%20is%3Aopen%20label%3AP2) · [good first issues](https://github.com/Ibrahim2750mi/Liquid-Red/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22).
+
+Some large issues are **split into smaller sub-issues**. The large one stays open as an overview (it starts with a "Split into smaller issues" note and shows its sub-issues at the bottom); pick one of its sub-issues instead.
 
 | Label | Meaning | Examples |
 |---|---|---|
@@ -16,7 +18,7 @@ Other labels: `good first issue` marks a small, self-contained task for newcomer
 
 ### How to contribute
 
-1. **Pick an issue.** Start with P0 (or a `good first issue` if you are new). Check its **Depends on** line at the top: those issues must be finished first.
+1. **Pick an issue.** Start with P0 (or a `good first issue` if you are new). If it is an overview issue that has been split, pick one of its sub-issues. Check the **Depends on** line at the top: those issues must be finished first.
 2. **Claim it.** Comment on the issue that you are working on it, so two people don't build the same thing. If someone has already claimed it, pick another or offer to help them.
 3. **Fork and branch from `development`.** Never work on `release`. Name the branch after the issue, for example `issue-18-near-plane-clipping`.
 4. **Read the matching section of this guide** (table in [section 12](#12-known-limitations-and-where-the-roadmap-issues-touch-the-code)), then make the change with tests. Follow the checklist in [section 1](#1-quick-start-for-contributors) and the recipe in [section 13](#13-adding-a-feature-recipe-and-checklist).
