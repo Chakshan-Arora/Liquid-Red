@@ -1,9 +1,38 @@
 # Contributing to LiquidRed
 
+## Start here
+
+### What P0, P1 and P2 mean
+
+Every roadmap issue has exactly one priority label. The [issue list](https://github.com/Ibrahim2750mi/Liquid-Red/issues) shows P0 issues at the top, then P1, then P2.
+
+| Label | Meaning | Examples |
+|---|---|---|
+| **P0** | **Must have.** Core renderer foundations that many other issues build on. Pick these first. | Color buffer, near-plane clipping, faster rasterizer, `Mesh`, `Transform` |
+| **P1** | **Important.** Correctness fixes and features most games need. | Culling, perspective-correct depth, camera FOV, strafe fix, lighting, fog, input, game loop |
+| **P2** | **Nice to have.** Game-toolkit extras built on top of the renderer. | Billboards, particles, text, HUD, collision, raycasting |
+
+Other labels: `good first issue` marks a small, self-contained task for newcomers; `bug` means current behavior is wrong; `renderer`, `gui`, `api`, `performance`, `physics` and `headless` say which part of the code the issue touches. Milestones **M1 Core renderer**, **M2 Scene graph** and **M3 Game toolkit** group issues into larger stages.
+
+### How to contribute
+
+1. **Pick an issue.** Start with P0 (or a `good first issue` if you are new). Check its **Depends on** line at the top: those issues must be finished first.
+2. **Claim it.** Comment on the issue that you are working on it, so two people don't build the same thing. If someone has already claimed it, pick another or offer to help them.
+3. **Fork and branch from `development`.** Never work on `release`. Name the branch after the issue, for example `issue-18-near-plane-clipping`.
+4. **Read the matching section of this guide** (table in [section 12](#12-known-limitations-and-where-the-roadmap-issues-touch-the-code)), then make the change with tests. Follow the checklist in [section 1](#1-quick-start-for-contributors) and the recipe in [section 13](#13-adding-a-feature-recipe-and-checklist).
+5. **Open a pull request into `development`** (not `release`). Put `Closes #N` in the description so the issue closes when it is merged, and say what you tested.
+6. **Respond to review.** Push fixes to the same branch; the pull request updates by itself.
+
+The `release` branch is what the published package and the documentation website are built from. Maintainers merge `development` into `release` when a version is ready, so contributors never target it directly.
+
+---
+
+## About this guide
+
 This guide has two jobs:
 
 1. Explain **how the engine works**, step by step, so you can change it with confidence: how 3D is produced from flat numbers, how the camera turns, how light and shading work, how pixels reach the window, and how key presses reach the camera.
-2. Describe a **suggested workflow** for contributing (these are proposals; if the repository already has its own conventions, follow those).
+2. Describe the **workflow** for contributing (summarized in [Start here](#start-here) above, with details in sections 1 and 13).
 
 Everything described in sections 2 to 12 was checked against LiquidRed **1.3.0** by reading the source and running the examples. Worked numbers in this guide are real output, so you can reproduce them.
 
@@ -12,6 +41,8 @@ Everything described in sections 2 to 12 was checked against LiquidRed **1.3.0**
 **Pictures still to be made:** a few ideas here are much easier to see than to read. Where a diagram would help, this guide has an **Image needed** box with a suggested file name and a prompt describing exactly what to draw. If you make one (by hand, in a drawing tool, or with an image generator), save it under `docs/img/`, replace the box with `![short description](docs/img/<file name>)`, and keep the text explanation next to it.
 
 ## Contents
+
+- [Start here: priorities and how to contribute](#start-here)
 
 1. [Quick start for contributors](#1-quick-start-for-contributors)
 2. [Map of the code](#2-map-of-the-code)
@@ -47,13 +78,9 @@ SDL_VIDEODRIVER=dummy python your_script.py
 
 `Window.to_rgb()` returns the current frame as a NumPy array of shape `(height, width, 3)`, which you can save with Pillow or compare in a test.
 
-**Picking an issue** (suggested convention):
+**Picking an issue:** see [Start here](#start-here) for what `P0`, `P1` and `P2` mean and how to claim an issue. Each issue lists `Depends on: Issue #N` at the top; do those first, because later issues build on them.
 
-- Labels `P0`, `P1`, `P2` are priorities, with `P0` the most important.
-- `good first issue` marks small, well-contained tasks.
-- Each issue lists `Depends on: Issue N`. Do those first, because later issues build on them.
-
-**Before you open a pull request** (suggested checklist):
+**Before you open a pull request** (checklist):
 
 - [ ] The change is small and focused on one issue.
 - [ ] Existing behavior still works, or the old API is kept and marked *deprecated* with a warning (see glossary).
@@ -113,7 +140,7 @@ pixels
 | **Projection** | Turning 3D positions into 2D screen positions so far things look smaller. |
 | **Perspective divide** | The step of projection that divides by depth (`x * F / d`), which is what makes far things small (section 5). |
 | **FOV** | Field of view: how wide an angle the camera sees, in degrees. A wide FOV (about 90°) is like a wide-angle lens; a narrow one (about 30°) is like zooming in. |
-| **Focal length** | In a real camera, the distance from the lens to the film. In this library, `focal_length` (`f`) plays two roles at once: together with `zoom` it sets how big things look on screen, **and** it places the eye `f` units behind `camera.z` (section 5.5). It is not a field-of-view angle (Issue 9 adds one). |
+| **Focal length** | In a real camera, the distance from the lens to the film. In this library, `focal_length` (`f`) plays two roles at once: together with `zoom` it sets how big things look on screen, **and** it places the eye `f` units behind `camera.z` (section 5.5). It is not a field-of-view angle (Issue [#12](https://github.com/Ibrahim2750mi/Liquid-Red/issues/12) adds one). |
 | **Near plane / clipping** | An imaginary wall just in front of the camera. Clipping cuts off the parts of shapes that cross it. |
 | **Culling** | Skipping things that can't be seen (back sides of solid objects, objects off screen). |
 | **Depth buffer (z-buffer)** | A table remembering the distance of the nearest surface drawn so far at each pixel, so nearer things cover farther ones. |
@@ -130,7 +157,7 @@ pixels
 | **Billboard** | A flat picture that always faces the camera. |
 | **Barycentric coordinates** | Three weights `(w1, w2, w3)`, one per corner, that add up to 1 and describe where a point is inside a triangle. The closer the point is to a corner, the bigger that corner's weight: at corner 1 the weights are `(1, 0, 0)`, at the centre they are `(1/3, 1/3, 1/3)`. If any weight is negative, the point is outside (section 7). |
 | **Edge function** | A small formula that tells which side of a line a point is on: positive on one side, negative on the other, zero on the line (section 7.2). |
-| **Winding order** | The order a triangle's corners are listed in, clockwise or counter-clockwise as seen from the camera. It decides which way the normal points, so it tells "front" from "back" (Issue 4). |
+| **Winding order** | The order a triangle's corners are listed in, clockwise or counter-clockwise as seen from the camera. It decides which way the normal points, so it tells "front" from "back" (Issue [#14](https://github.com/Ibrahim2750mi/Liquid-Red/issues/14)). |
 | **AABB** | Axis-aligned bounding box: a box whose sides are parallel to the x, y and z axes (it never rotates). Testing whether a point is inside it needs only comparisons (section 11). |
 | **Lookup table (LUT)** | A table you index to get an answer instead of calculating it. Here: character code to color. |
 | **Yaw / pitch / roll** | Turning left-right / tilting up-down / tilting sideways like a plane's wing. |
@@ -260,10 +287,10 @@ Notice how the point drifts toward the centre `(32, 16)` as it gets farther. Its
 
 The divide uses `d = z + f`. It becomes zero when `z = -f`. So the **eye is `f` units behind `camera.z`**, not at `camera.z`. (With yaw and pitch at zero, the eye is at `(camera.x, camera.y, camera.z - f)`. `Cube.check_collision` uses exactly this: it compares `camera.z - camera.focal_length`.)
 
-Also, `max(..., 0.01)` guards against dividing by zero or a negative number, but it hides a problem: a point behind the eye is treated as if it were just in front of it. For the point `(2, -1, -5)` above, `d` would be 0, the clamp makes it 0.01, and the result is `x_s = 10032`, `y_s = -4984`, nowhere near the screen. A triangle with one such vertex becomes a giant wrong shape. Fixing this by *clipping* is **Issue 3**.
+Also, `max(..., 0.01)` guards against dividing by zero or a negative number, but it hides a problem: a point behind the eye is treated as if it were just in front of it. For the point `(2, -1, -5)` above, `d` would be 0, the clamp makes it 0.01, and the result is `x_s = 10032`, `y_s = -4984`, nowhere near the screen. A triangle with one such vertex becomes a giant wrong shape. Fixing this by *clipping* is **Issue [#18](https://github.com/Ibrahim2750mi/Liquid-Red/issues/18)**.
 
 > **Image needed:** `docs/img/near-plane-clipping.png`
-> **Prompt:** A two-panel, flat, top-down technical diagram on a white background. In both panels, an eye icon on the left looks to the right, and a vertical dashed line just in front of the eye is labelled "near plane". A triangle has two corners to the right of the near plane (in front of the eye) and one corner to the left of it, behind the eye. Left panel titled "Today: clamp": the corner behind the eye is shown being pushed to just in front of the eye, and the projected triangle on a small screen inset is drawn huge and stretched off the edges, in red, labelled "giant wrong shape". Right panel titled "Issue 3: clip": the triangle is cut along the near plane with scissors; the part behind the plane is greyed out and discarded, and the remaining part in front (a four-sided shape) is split by a dotted line into two triangles, in green, labelled "1 or 2 clean triangles". Sans-serif labels, flat colours.
+> **Prompt:** A two-panel, flat, top-down technical diagram on a white background. In both panels, an eye icon on the left looks to the right, and a vertical dashed line just in front of the eye is labelled "near plane". A triangle has two corners to the right of the near plane (in front of the eye) and one corner to the left of it, behind the eye. Left panel titled "Today: clamp": the corner behind the eye is shown being pushed to just in front of the eye, and the projected triangle on a small screen inset is drawn huge and stretched off the edges, in red, labelled "giant wrong shape". Right panel titled "Issue #18: clip": the triangle is cut along the near plane with scissors; the part behind the plane is greyed out and discarded, and the remaining part in front (a four-sided shape) is split by a dotted line into two triangles, in green, labelled "1 or 2 clean triangles". Sans-serif labels, flat colours.
 
 ### 5.6 Why triangles?
 
@@ -327,7 +354,7 @@ It lands on the `z` axis, straight ahead, at distance 10. The yaw step has turne
 
 Concrete example with a quarter turn (`yaw = pi/2`): the world point `(0, 0, 10)`, which used to be straight ahead, becomes `(-10, 0, 0)`. Negative x means **screen left**. That is correct: after you turn right by 90 degrees, what was ahead is now on your left.
 
-> **Rule of thumb:** to turn the camera one way, rotate the world the other way. Think of sitting in a train: when the train turns right, the scenery outside appears to swing left. This is why the math for *placing an object* in the world is the mirror image (the transpose, see glossary) of the camera's math. See Issue 8.
+> **Rule of thumb:** to turn the camera one way, rotate the world the other way. Think of sitting in a train: when the train turns right, the scenery outside appears to swing left. This is why the math for *placing an object* in the world is the mirror image (the transpose, see glossary) of the camera's math. See Issue [#15](https://github.com/Ibrahim2750mi/Liquid-Red/issues/15).
 
 > **Image needed:** `docs/img/rotate-world-not-camera.png`
 > **Prompt:** A two-panel, flat, top-down technical illustration on a white background, panels side by side with an arrow between them. Left panel titled "World space": a small camera icon at the centre, rotated to face toward the upper-right (heading labelled "yaw = a"); a tree icon placed straight ahead of the camera along its heading, and a house icon to the camera's left. Right panel titled "Camera space (after the yaw step)": the same camera icon now at the centre facing straight up (labelled "+z, straight ahead"); the tree is now directly above it on the +z axis, and the house is still to the camera's left; faint ghost copies of the tree and house show their old positions, with curved arrows showing the whole scene turned around the camera. Caption under the arrow: "the world is rotated, the camera stays still". Sans-serif labels, soft flat colours.
@@ -352,9 +379,9 @@ Yaw is applied **first**, pitch **second**. Doing yaw first turns the scene arou
 - **Forward (W):** add `speed * (sin yaw, cos yaw)` to `(x, z)`. That is the forward direction from section 4.
 - **Right:** we want the world direction that ends up pointing at screen-right, camera-space `(1, 0)`, after the yaw step. To find it, run the yaw step backwards: rotate `(1, 0)` by `-yaw` (the transpose). Plugging into the formula from 6.1 gives `x = cos(-yaw) = cos yaw` and `z = sin(-yaw) = -sin yaw`, so right is `(cos yaw, -sin yaw)`. Check at `yaw = 0`: right is `(1, 0)`, plain +x.
 
-> **Known bug** (Issue 10, verified): the strafe keys `A` and `D` use `(cos yaw, +sin yaw)` instead, so after turning they move the wrong way. At `yaw = 90` degrees, pressing `D` moved the camera left.
+> **Known bug** (Issue [#11](https://github.com/Ibrahim2750mi/Liquid-Red/issues/11), verified): the strafe keys `A` and `D` use `(cos yaw, +sin yaw)` instead, so after turning they move the wrong way. At `yaw = 90` degrees, pressing `D` moved the camera left.
 
-Because the movement is "0.1 per call", the speed per second is `0.1 * FPS`. A computer drawing twice as many frames per second moves twice as fast (Issue 10, Issue 18).
+Because the movement is "0.1 per call", the speed per second is `0.1 * FPS`. A computer drawing twice as many frames per second moves twice as fast (Issue [#11](https://github.com/Ibrahim2750mi/Liquid-Red/issues/11), Issue [#7](https://github.com/Ibrahim2750mi/Liquid-Red/issues/7)).
 
 ### 6.5 Jumping: the physics
 
@@ -370,7 +397,7 @@ With the defaults the height at `t = 0.5, 1.0, 1.5, 2.0` seconds is `1.875, 2.5,
 
 ### 6.6 Rotating objects
 
-Objects (`Cube`) are axis-aligned and have no rotation of their own yet. Placing a rotated object in the world needs the *opposite* sign convention from the camera, as explained in 6.2. This is the subject of **Issue 8**.
+Objects (`Cube`) are axis-aligned and have no rotation of their own yet. Placing a rotated object in the world needs the *opposite* sign convention from the camera, as explained in 6.2. This is the subject of **Issue [#15](https://github.com/Ibrahim2750mi/Liquid-Red/issues/15)**.
 
 ---
 
@@ -413,7 +440,7 @@ Three facts make these useful:
 - **They rebuild the point:** `P = w1*v1 + w2*v2 + w3*v3`.
 - **P is inside the triangle exactly when all three are >= 0.** If `P` is outside, one of the small triangles has the wrong orientation and its weight is negative.
 
-Because every weight is divided by the same `area`, the test works whichever way the triangle is wound, so triangles are filled whichever side faces the camera. The library does no back-face culling today (Issue 4).
+Because every weight is divided by the same `area`, the test works whichever way the triangle is wound, so triangles are filled whichever side faces the camera. The library does no back-face culling today (Issue [#14](https://github.com/Ibrahim2750mi/Liquid-Red/issues/14)).
 
 ### 7.4 Worked example (real output)
 
@@ -437,7 +464,7 @@ Example for one cell: first a surface at depth 17.5 arrives, so it is drawn and 
 
 Special case: drawing with the character `"#"` **bypasses the depth test** (`|(char == "#")`). That is why `#` is a reserved character in the code today.
 
-Known limitation: that linear average of depth across the triangle is not exactly right under perspective (Issue 6).
+Known limitation: that linear average of depth across the triangle is not exactly right under perspective (Issue [#13](https://github.com/Ibrahim2750mi/Liquid-Red/issues/13)).
 
 ### 7.6 Lines and planes
 
@@ -500,7 +527,7 @@ Example: `I = 0.62` gives `int(4.96) = 4`, so `+`. Because `int()` rounds down, 
 
 ### 8.5 Limitations
 
-Two-sided shading, no ambient light, no gamma handling, and a crash (`IndexError`) if the light vector is not unit length (a vector of length 1.73 gave an index of 13, but the table has 9 entries). All are covered in **Issue 11**.
+Two-sided shading, no ambient light, no gamma handling, and a crash (`IndexError`) if the light vector is not unit length (a vector of length 1.73 gave an index of 13, but the table has 9 entries). All are covered in **Issue [#10](https://github.com/Ibrahim2750mi/Liquid-Red/issues/10)**.
 
 ---
 
@@ -551,11 +578,11 @@ Real values for the red palette:
 |---|---|---|---|---|---|---|---|---|---|
 | RGB | 45,2,1 | 72,5,3 | 98,10,7 | 124,16,11 | 150,24,17 | 176,33,23 | 202,44,31 | 228,56,40 | 255,70,50 |
 
-`palette` can also be **your own function** `t -> (r, g, b)`, and `window.lut` is a plain NumPy array you can overwrite. A game can assign each material its own characters in the table to get full color; the roadmap's color buffer (Issue 1) will make that workaround unnecessary.
+`palette` can also be **your own function** `t -> (r, g, b)`, and `window.lut` is a plain NumPy array you can overwrite. A game can assign each material its own characters in the table to get full color; the roadmap's color buffer (Issue [#20](https://github.com/Ibrahim2750mi/Liquid-Red/issues/20)) will make that workaround unnecessary.
 
 ### 9.5 Showing and pacing
 
-`present()` converts the grid with `to_rgb`, uploads it to the texture, clears, copies the texture to the screen and presents it. `tick()` sleeps for whatever is left of the frame budget `1/fps` and returns nothing (Issue 18).
+`present()` converts the grid with `to_rgb`, uploads it to the texture, clears, copies the texture to the screen and presents it. `tick()` sleeps for whatever is left of the frame budget `1/fps` and returns nothing (Issue [#7](https://github.com/Ibrahim2750mi/Liquid-Red/issues/7)).
 
 ### 9.6 A minimal program (tested)
 
@@ -618,7 +645,7 @@ Because starting a global listener is a side effect, `__init__.py` loads `events
 
 ### 10.4 Held keys versus key events
 
-The set tells you **which keys are down right now**. It does not tell you which keys *just went down this frame*. For movement that is fine, but for a pause button it flickers: if you toggle pause every frame the key is held, it switches on and off many times. Detecting "just pressed" means remembering the previous frame's set and taking the difference. That, a public way to add keys, and mouse support are **Issue 17**.
+The set tells you **which keys are down right now**. It does not tell you which keys *just went down this frame*. For movement that is fine, but for a pause button it flickers: if you toggle pause every frame the key is held, it switches on and off many times. Detecting "just pressed" means remembering the previous frame's set and taking the difference. That, a public way to add keys, and mouse support are **Issue [#8](https://github.com/Ibrahim2750mi/Liquid-Red/issues/8)**.
 
 ---
 
@@ -627,26 +654,26 @@ The set tells you **which keys are down right now**. It does not tell you which 
 - `Object(vertices, edges)` is a base class. Its `check_collision(camera)` does nothing (`pass`).
 - `Edge(start, end)` is a pair of vertex indices.
 - `Cube(size, cx, cy, cz)` builds 8 vertices, 6 faces (each four vertices) and 12 edges, and stores the bounding limits `min_x`, `max_x`, and so on. The library has no `Cube.draw`: to draw a solid cube, loop over `cube.faces` and call `renderer.draw_plane(*face)`; for a wireframe, call `renderer.draw_line(vertices[e.start], vertices[e.end])` for each edge.
-- `Cube.check_collision(camera)` checks whether the camera is inside the cube's box grown by 0.5 on each side. It is an **AABB** test (axis-aligned bounding box): for each axis, `min - 0.5 < coordinate < max + 0.5`. It compares `camera.z - camera.focal_length`, the eye's position when yaw is zero (section 5.5). From the projection code, the eye shifts sideways when the camera yaws, so this check appears to assume yaw 0 (derived from reading the code, not tested). It returns only yes or no, with no direction or depth (Issue 19).
+- `Cube.check_collision(camera)` checks whether the camera is inside the cube's box grown by 0.5 on each side. It is an **AABB** test (axis-aligned bounding box): for each axis, `min - 0.5 < coordinate < max + 0.5`. It compares `camera.z - camera.focal_length`, the eye's position when yaw is zero (section 5.5). From the projection code, the eye shifts sideways when the camera yaws, so this check appears to assume yaw 0 (derived from reading the code, not tested). It returns only yes or no, with no direction or depth (Issue [#2](https://github.com/Ibrahim2750mi/Liquid-Red/issues/2)).
 
 ---
 
 ## 12. Known limitations and where the roadmap issues touch the code
 
-| Issue | Topic | Main files | Section above |
-|---|---|---|---|
-| 1, 2 | Color buffer, window/export output | `grid.py`, `gui.py` | 7, 9 |
-| 3 | Clip triangles at the near plane | `grid.py` | 5.5 |
-| 4 | Back-face and frustum culling | `grid.py`, `camera.py` | 7.3 |
-| 5 | Faster rasterizer | `grid.py`, `geometry.py` | 7 |
-| 6 | Perspective-correct depth, batching | `grid.py` | 7.5 |
-| 7, 8 | `Mesh`, `Transform` | `objects.py` (and new files) | 6.2, 6.6, 11 |
-| 9, 10 | Camera FOV; controllers and strafe fix | `camera.py` | 5, 6.4 |
-| 11, 12 | Lighting; fog, sky, shadows | `geometry.py`, `grid.py` | 8 |
-| 13, 14 | Billboards, particles | new files | 5 |
-| 15, 16 | Font, HUD overlay | new files | 9 |
-| 17, 18 | Input, game loop | `gui.py`, `events.py` | 10, 9.5 |
-| 19, 20 | Collision, raycasting | `objects.py` (and new files) | 11 |
+| Issue | Priority | Topic | Main files | Section above |
+|---|---|---|---|---|
+| [#20](https://github.com/Ibrahim2750mi/Liquid-Red/issues/20), [#19](https://github.com/Ibrahim2750mi/Liquid-Red/issues/19) | P0 | Color buffer, window/export output | `grid.py`, `gui.py` | 7, 9 |
+| [#18](https://github.com/Ibrahim2750mi/Liquid-Red/issues/18) | P0 | Clip triangles at the near plane | `grid.py` | 5.5 |
+| [#17](https://github.com/Ibrahim2750mi/Liquid-Red/issues/17) | P0 | Faster rasterizer | `grid.py`, `geometry.py` | 7 |
+| [#16](https://github.com/Ibrahim2750mi/Liquid-Red/issues/16), [#15](https://github.com/Ibrahim2750mi/Liquid-Red/issues/15) | P0 | `Mesh`, `Transform` | `objects.py` (and new files) | 6.2, 6.6, 11 |
+| [#14](https://github.com/Ibrahim2750mi/Liquid-Red/issues/14) | P1 | Back-face and frustum culling | `grid.py`, `camera.py` | 7.3 |
+| [#13](https://github.com/Ibrahim2750mi/Liquid-Red/issues/13) | P1 | Perspective-correct depth, batching | `grid.py` | 7.5 |
+| [#12](https://github.com/Ibrahim2750mi/Liquid-Red/issues/12), [#11](https://github.com/Ibrahim2750mi/Liquid-Red/issues/11) | P1 | Camera FOV; controllers and strafe fix | `camera.py` | 5, 6.4 |
+| [#10](https://github.com/Ibrahim2750mi/Liquid-Red/issues/10), [#9](https://github.com/Ibrahim2750mi/Liquid-Red/issues/9) | P1 | Lighting; fog, sky, shadows | `geometry.py`, `grid.py` | 8 |
+| [#8](https://github.com/Ibrahim2750mi/Liquid-Red/issues/8), [#7](https://github.com/Ibrahim2750mi/Liquid-Red/issues/7) | P1 | Input, game loop | `gui.py`, `events.py` | 10, 9.5 |
+| [#6](https://github.com/Ibrahim2750mi/Liquid-Red/issues/6), [#5](https://github.com/Ibrahim2750mi/Liquid-Red/issues/5) | P2 | Billboards, particles | new files | 5 |
+| [#4](https://github.com/Ibrahim2750mi/Liquid-Red/issues/4), [#3](https://github.com/Ibrahim2750mi/Liquid-Red/issues/3) | P2 | Font, HUD overlay | new files | 9 |
+| [#2](https://github.com/Ibrahim2750mi/Liquid-Red/issues/2), [#1](https://github.com/Ibrahim2750mi/Liquid-Red/issues/1) | P2 | Collision, raycasting | `objects.py` (and new files) | 11 |
 
 Short list of the verified problems behind these issues:
 
@@ -678,4 +705,4 @@ Short list of the verified problems behind these issues:
 
    Report the scene (number of triangles, canvas size) and the before and after times in the pull request. When a change includes more than one improvement, say which one produced which gain.
 7. **Document it.** Update docstrings (NumPy style) and, if you changed a convention, section 4.
-8. **Open the pull request** referencing the issue, and describe what you tested and how to reproduce your numbers.
+8. **Open the pull request into `development`** with `Closes #N` for the issue, and describe what you tested and how to reproduce your numbers.
