@@ -679,5 +679,3 @@ Short list of the verified problems behind these issues:
    Report the scene (number of triangles, canvas size) and the before and after times in the pull request. When a change includes more than one improvement, say which one produced which gain.
 7. **Document it.** Update docstrings (NumPy style) and, if you changed a convention, section 4.
 8. **Open the pull request** referencing the issue, and describe what you tested and how to reproduce your numbers.
-
-Thanks again for contributing.
