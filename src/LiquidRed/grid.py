@@ -48,6 +48,10 @@ class Renderer:
     ----------
     grid : np.ndarray
         2D array of characters representing the rendered frame.
+    color : np.ndarray
+        3D ``uint8`` RGB buffer of shape ``(canvas_height, canvas_width, 3)``
+        (``H * W * 3`` bytes, e.g. 62,208 bytes at 192x108). Written alongside
+        ``grid`` via a single masked assignment when ``color=`` is provided.
     z_buffer : np.ndarray
         Depth buffer storing nearest z-values per pixel.
     """
@@ -61,12 +65,20 @@ class Renderer:
         self.canvas_width = canvas_width
         self.canvas_height = canvas_height
 
-    def clear_grid(self):
+        self.color = np.zeros((canvas_height, canvas_width, 3), dtype=np.uint8)
+
+    def clear_grid(self, background=(0,0,0)):
         """
-        Clear the rendering grid and reset the z-buffer.
+        Clear the rendering grid, reset the z-buffer, and fill ``color``.
+
+        Parameters
+        ----------
+        background : tuple of int, optional
+            RGB fill value ``(r, g, b)`` for ``color``. Defaults to ``(0, 0, 0)``.
         """
         self.grid[:] = " "
         self.z_buffer[:] = np.inf
+        self.color[:] = background
 
     def show_grid(self):
         """
@@ -174,7 +186,7 @@ class Renderer:
         return Point3d(p.x, p.y, p.z)
 
     @project
-    def draw_line(self, v1, v2, char=None):
+    def draw_line(self, v1, v2, char=None, color=None):
         """
         Draw a line between two points using the DDA algorithm.
 
@@ -184,15 +196,24 @@ class Renderer:
         v2 : Point3d
         char : str, optional
             Character used for rendering.
+        color : tuple of int, optional
+            RGB color ``(r, g, b)`` written to ``self.color``.
         """
         delta_x = v2.x - v1.x
         delta_y = v2.y - v1.y
         delta_z = v2.z - v1.z
+        if char is None and color is None:
+            char = "#"
 
         steps = int(max(abs(delta_x), abs(delta_y)))
         if steps == 0:
             if self.is_in_bounds(int(v1.x), int(v1.y)):
-                self.grid[int(v1.y), int(v1.x)] = char or "#"
+                visible = self.is_visible(np.array([int(v1.x)]), np.array([int(v1.y)]), np.array([v1.z]))
+                if visible[0]:
+                    if char is not None:
+                        self.grid[int(v1.y), int(v1.x)] = char
+                    if color is not None:
+                        self.color[int(v1.y), int(v1.x)] = color
             return
 
         t = np.arange(steps + 1) / steps
@@ -203,10 +224,13 @@ class Renderer:
         in_bounds = self.is_in_bounds(xi, yi)
         xi, yi, zi = xi[in_bounds], yi[in_bounds], zi[in_bounds]
         visible = self.is_visible(xi, yi, zi)
-        self.grid[yi[visible], xi[visible]] = char or "#"
+        if char is not None:
+            self.grid[yi[visible], xi[visible]] = char
+        if color is not None:
+            self.color[yi[visible], xi[visible]] = color
 
     @project
-    def draw_triangle(self, v1, v2, v3, char="#"):
+    def draw_triangle(self, v1, v2, v3, char=None, color=None):
         """
         Rasterize a filled triangle using barycentric coordinates.
 
@@ -216,6 +240,8 @@ class Renderer:
             Triangle vertices.
         char : str, optional
             Fill character.
+        color : tuple of int, optional
+            RGB color ``(r, g, b)`` written to ``self.color``.
         """
         min_x = int(max(0, np.floor(min(v1.x, v2.x, v3.x))))
         max_x = int(min(self.canvas_width - 1, np.ceil(max(v1.x, v2.x, v3.x))))
@@ -248,11 +274,16 @@ class Renderer:
         abs_gy = gy[inside]
         abs_gx = gx[inside]
         abs_z = z[inside]
-        visible = self.is_visible(abs_gx, abs_gy, abs_z, char)
+        if char is None and color is None:
+            char="#"
+        visible = self.is_visible(abs_gx, abs_gy, abs_z, char or "+")
+        if char is not None:
+            self.grid[abs_gy[visible], abs_gx[visible]] = char
+        if color is not None:
+            self.color[abs_gy[visible], abs_gx[visible]] = color
+        
 
-        self.grid[abs_gy[visible], abs_gx[visible]] = char
-
-    def draw_plane(self, v0, v1, v2, v3, char=None):
+    def draw_plane(self, v0, v1, v2, v3, char=None, color=None):
         """
         Draw a quadrilateral plane using two triangles with Lambert shading.
 
@@ -262,6 +293,8 @@ class Renderer:
             Vertices of the plane.
         char : str, optional
             Override shading character.
+        color : tuple of int, optional
+            RGB color ``(r, g, b)`` written to ``self.color``.
         """
         normal = compute_surface_normal(v0, v1, v2)
         intensity = max(
@@ -270,12 +303,13 @@ class Renderer:
             np.dot(-normal, self.light_direction_vector),
         )
 
-        char = char or get_lambert_char(intensity)
+        if char is None and color is None:
+            char = get_lambert_char(intensity)
 
-        self.draw_triangle(v0, v1, v2, char=char)
-        self.draw_triangle(v0, v2, v3, char=char)
+        self.draw_triangle(v0, v1, v2, char=char, color=color)
+        self.draw_triangle(v0, v2, v3, char=char, color=color)
 
-    def draw_plane_xy(self, x0, x1, y0, y1, z, char=None):
+    def draw_plane_xy(self, x0, x1, y0, y1, z, char=None, color=None):
         """Draw a plane parallel to the XY plane."""
         self.draw_plane(
             Point3d(x0, y0, z),
@@ -283,9 +317,10 @@ class Renderer:
             Point3d(x1, y1, z),
             Point3d(x0, y1, z),
             char,
+            color
         )
 
-    def draw_plane_xz(self, x0, x1, z0, z1, y, char=None):
+    def draw_plane_xz(self, x0, x1, z0, z1, y, char=None, color=None):
         """Draw a plane parallel to the XZ plane."""
         self.draw_plane(
             Point3d(x0, y, z0),
@@ -293,9 +328,10 @@ class Renderer:
             Point3d(x1, y, z1),
             Point3d(x0, y, z1),
             char,
+            color
         )
 
-    def draw_plane_yz(self, y0, y1, z0, z1, x, char=None):
+    def draw_plane_yz(self, y0, y1, z0, z1, x, char=None, color=None):
         """Draw a plane parallel to the YZ plane."""
         self.draw_plane(
             Point3d(x, y0, z0),
@@ -303,4 +339,5 @@ class Renderer:
             Point3d(x, y1, z1),
             Point3d(x, y0, z1),
             char,
+            color
         )
