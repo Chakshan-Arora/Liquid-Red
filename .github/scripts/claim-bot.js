@@ -50,10 +50,16 @@ function isBot(user) {
 }
 
 // Step 1: a new comment on an issue.
-async function onComment({ github, context, core }) {
+async function onComment({ github, context, core, commentId }) {
   const { owner, repo } = context.repo;
-  const issue = context.payload.issue;
-  const comment = context.payload.comment;
+  let { issue, comment } = context.payload;
+  if (commentId) {
+    // Manual run on an existing comment (workflow_dispatch with comment_id).
+    ({ data: comment } = await github.rest.issues.getComment({ owner, repo, comment_id: Number(commentId) }));
+    const number = Number(comment.issue_url.split("/").pop());
+    ({ data: issue } = await github.rest.issues.get({ owner, repo, issue_number: number }));
+    core.info(`Manual run on comment ${commentId} by ${comment.user.login} on #${number}.`);
+  }
   const login = comment.user.login;
 
   if (issue.pull_request || issue.state !== "open" || isBot(comment.user)) return;
