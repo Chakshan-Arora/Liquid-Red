@@ -21,6 +21,14 @@ const CLAIM_PATTERNS = [
   /\bi\s*(?:'?m|am)\s+(?:claiming|taking|working on|picking)\b/,
   /\bi\s+(?:claim|take)\s+(?:this|it)\b/,
   /^\s*\/(?:assign|claim)\b/m,
+  // "claim this issue", "comment to claim", "claiming!", "can I claim it"
+  /\bclaim(?:ing)?\b/,
+  // "please assign this issue to me", "can this be assigned to me"
+  /\bassign(?:ed)?\b[^.?!\n]{0,40}\bto\s+me\b/,
+  /\b(?:can|could|may)\s+i\s+be\s+assigned\b/,
+  /\bi\s*(?:'?d|would)\s+like\s+(?:to\s+(?:do|take|work on|handle|pick|try|attempt)|this\s+(?:one|issue))\b/,
+  /\blet\s+me\s+(?:do|take|work on|handle|try|attempt)\b/,
+  /\binterested\s+in\s+(?:working on|taking|doing)\s+(?:this|it)\b/,
 ];
 
 function isClaim(body) {
