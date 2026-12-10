@@ -9,15 +9,19 @@ on:
   schedule:
     - cron: "4-59/10 * * * *"
   workflow_dispatch:
+    inputs:
+      comment_id:
+        description: "Treat this existing comment as new (the number after #issuecomment- in its link). Leave empty to only check thumbs-up reactions."
+        required: false
 
 permissions:
   issues: write
 
 jobs:
   ask:
-    if: github.event_name == 'issue_comment' && !github.event.issue.pull_request
+    if: (github.event_name == 'issue_comment' && !github.event.issue.pull_request) || (github.event_name == 'workflow_dispatch' && inputs.comment_id != '')
     concurrency:
-      group: claim-bot-ask-${{ github.event.issue.number }}
+      group: claim-bot-ask-${{ github.event.issue.number || inputs.comment_id }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +31,9 @@ jobs:
         with:
           script: |
             const bot = require('./.github/scripts/claim-bot.js');
-            await bot.onComment({ github, context, core });
+            await bot.onComment({ github, context, core, commentId: process.env.COMMENT_ID });
+        env:
+          COMMENT_ID: ${{ inputs.comment_id }}
 
   assign:
     # One check at a time; a newer queued check replaces an older queued one.
