@@ -42,7 +42,7 @@ class TestLightingModel(unittest.TestCase):
     def test_cube_shows_three_distinct_shades_and_ambient_on_unlit_faces(self):
         # Offset the cube from the origin so 3 orthogonal faces are visible
         cam = Camera(x=0, y=0, z=0, zoom=10)
-        light = Light([1.0, -0.4, 0.2], ambient=0.25)
+        light = Light([-1.0, -0.4, -0.2], ambient=0.25)
         r = Renderer(cam, light, 96, 72)
 
         cube = Cube(6.0, cx=5, cy=5, cz=10)

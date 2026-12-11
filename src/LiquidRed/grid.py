@@ -315,6 +315,8 @@ class Renderer:
 
         if color is not None:
             base_color = np.asarray(color, dtype=float) / 255.0
+            if gamma:
+                base_color = base_color ** 2.2
             shaded = np.clip(base_color * intensity * self.light.color, 0.0, 1.0)
             if gamma:
                 shaded **= 1.0 / 2.2
