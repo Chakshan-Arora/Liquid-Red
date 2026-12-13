@@ -374,9 +374,23 @@ def test_from_obj_cube_has_8_vertices_12_faces_and_outward_normals():
         ("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 0 2 3\n", "Line 4"),
         ("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 4\n", "Line 4"),
         ("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1// 2 3\n", "Line 4"),
-        ("v 0 0 0\nunknown 1 2 3\n", "Line 2"),
     ],
 )
 def test_from_obj_malformed_lines_report_line_number(bad_obj, expected_line):
     with pytest.raises(ValueError, match=expected_line):
         Mesh.from_obj(io.StringIO(bad_obj))
+
+
+def test_from_obj_skips_unknown_lines_and_extra_vertex_components():
+    obj = """
+    l 1 2
+    vp 0.5 0.5
+    v 1 2 3 1.0
+    v 4 5 6 0.2 0.4 0.6
+    v 7 8 9
+    l 1 3
+    f 1 2 3
+    """
+    mesh = Mesh.from_obj(io.StringIO(obj), flip_y=False)
+    np.testing.assert_allclose(mesh.vertices, [[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+    np.testing.assert_array_equal(mesh.faces, [[0, 1, 2]])

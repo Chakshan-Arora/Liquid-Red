@@ -441,11 +441,9 @@ class Mesh:
             if not line:
                 continue
             decide = line[0]
-            if decide in ("vt", "o", "g", "s", "mtllib", "usemtl"):
-                continue
-            elif decide == "v":
-                if len(line) != 4:
-                    raise ValueError(f"Line {line_no}: vertex must contain 3 coordinates")
+            if decide == "v":
+                if len(line) < 4:
+                    raise ValueError(f"Line {line_no}: vertex must contain at least 3 coordinates")
                 try:
                     x, y, z = float(line[1]), float(line[2]), float(line[3])
                 except ValueError as err:
@@ -487,8 +485,6 @@ class Mesh:
                         faces.append([face_v[0], face_v[k + 1], face_v[k]])
                     else:
                         faces.append([face_v[0], face_v[k], face_v[k + 1]])
-            else:
-                raise ValueError(f"Line {line_no}: unknown decider {decide!r}")
 
         verts_arr = np.array(vertices, dtype=np.float64) if vertices else np.empty((0, 3), dtype=np.float64)
         faces_arr = np.array(faces, dtype=np.intp) if faces else np.empty((0, 3), dtype=np.intp)
