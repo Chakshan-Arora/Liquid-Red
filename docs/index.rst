@@ -11,6 +11,7 @@ Built on perspective projection, barycentric rasterization, a z-buffer, and Lamb
 
    getting_started
    examples
+   camera_migration
 
 .. toctree::
    :maxdepth: 2

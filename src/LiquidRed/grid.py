@@ -98,6 +98,14 @@ class Renderer:
         print("\033[H", end="")  # reset cursor
         print("\n".join(lines))
 
+    @property
+    def vertical_fov(self):
+        """Vertical field of view in degrees, derived from horizontal FOV and aspect ratio."""
+        fov = self.camera.effective_fov(self.canvas_width)
+        aspect_ratio = self.canvas_width / self.canvas_height
+        half_hfov_rad = np.radians(fov) / 2.0
+        return 2.0 * float(np.degrees(np.arctan(np.tan(half_hfov_rad) / aspect_ratio)))
+
     def project_3d(self, point):
         """
         Project a 3D point onto the 2D screen using perspective projection.
@@ -105,19 +113,21 @@ class Renderer:
         Parameters
         ----------
         point : Point3d
-            Input 3D point.
+            Input 3D point in camera space.
 
         Returns
         -------
         Point3d
             Projected 2D point with depth.
         """
-        base = max((point.z + self.camera.focal_length), 0.01)
+        fov_deg = self.camera.effective_fov(self.canvas_width)
+        focal_px = (self.canvas_width / 2.0) / np.tan(np.radians(fov_deg) / 2.0)
+        base = max(point.z, 0.01)
 
-        screen_x = point.x * self.camera.focal_length * self.camera.zoom / base + self.canvas_width / 2
-        screen_y = point.y * self.camera.focal_length * self.camera.zoom / base + self.canvas_height / 2
+        screen_x = point.x * focal_px / base + self.canvas_width / 2.0
+        screen_y = point.y * focal_px / base + self.canvas_height / 2.0
 
-        return Point3d(screen_x, screen_y, point.z * self.camera.zoom)
+        return Point3d(screen_x, screen_y, point.z)
 
     def is_in_bounds(self, xi, yi):
         """

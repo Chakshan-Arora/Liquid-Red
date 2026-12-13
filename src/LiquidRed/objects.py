@@ -137,4 +137,4 @@ class Cube(Object):
         """
         return (self.min_x - 0.5 < camera.x < self.max_x + 0.5 and
                 self.min_y - 0.5 < camera.y < self.max_y + 0.5 and
-                self.min_z - 0.5 < camera.z - camera.focal_length < self.max_z + 0.5)
+                self.min_z - 0.5 < camera.z < self.max_z + 0.5)
