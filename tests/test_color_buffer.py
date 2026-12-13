@@ -9,7 +9,7 @@ from LiquidRed.grid import Renderer
 
 
 def make_renderer(width=64, height=48):
-    camera = Camera(z=0)
+    camera = Camera(position=(0, 0, 0))
     light = np.array([0.0, 0.0, -1.0])
     return Renderer(camera, light, width, height)
 
@@ -57,8 +57,8 @@ class TestColorBuffer(unittest.TestCase):
         for i, color in enumerate(expected_colors):
             col = i % 20
             row = i // 20
-            x_world = (col - 10) * 2.5
-            y_world = (row - 5) * 2.5
+            x_world = (col - 10) * 0.25
+            y_world = (row - 5) * 0.25
             r.draw_line(Point3d(x_world, y_world, 5), Point3d(x_world, y_world, 5), color=color)
 
         unique_colors = {tuple(int(c) for c in px) for px in r.color.reshape(-1, 3)} - {(0, 0, 0)}

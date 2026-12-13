@@ -35,8 +35,7 @@ def draw_hud(renderer, health, energy):
 
 def main():
     """Run the interactive HUD example."""
-    camera = Camera(z=0, zoom=26)
-    camera.pitch_angle = -0.35
+    camera = Camera(position=(0, 0, -5), pitch=-0.35, fov=73)
     renderer = Renderer(camera, np.array([0.4, -0.6, -0.7]), 192, 108)
     cube = Cube(2)
     title = "LiquidRed | Left/Right: health | Down/Up: energy | Esc: quit"

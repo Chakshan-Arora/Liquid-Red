@@ -9,8 +9,7 @@ from LiquidRed.gui import Window
 from LiquidRed.objects import Cube
 
 W, H = 128, 64
-# zoom is in canvas units (screen_x = x * focal * zoom / z + W/2); 10 frames a 64-wide canvas, so scale it
-camera = Camera(z=-1, zoom=10 * W / 64)
+camera = Camera(position=(0, 0, -6), fov=65)
 controller = FlyController(camera)
 light = np.array([0.5, -0.7, -1.0])
 light /= np.linalg.norm(light)  # must be unit length or less: get_lambert_char indexes by intensity

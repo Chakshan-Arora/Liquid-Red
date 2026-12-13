@@ -49,7 +49,7 @@ of shape ``(H, W, 3)``) instead of mapping characters through ``Window.lut``:
    from LiquidRed.geometry import Point3d
    from LiquidRed.grid import Renderer
 
-   renderer = Renderer(Camera(z=0), np.array([0.0, 0.0, -1.0]), 192, 108)
+   renderer = Renderer(Camera(position=(0, 0, -5), fov=75), np.array([0.0, 0.0, -1.0]), 192, 108)
    renderer.clear_grid(background=(20, 18, 58))
    renderer.draw_triangle(
        Point3d(-1, -1, 5), Point3d(1, -1, 5), Point3d(0, 1, 5),
