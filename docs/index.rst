@@ -22,7 +22,7 @@ Built on perspective projection, barycentric rasterization, a z-buffer, and Lamb
 Features
 --------
 
-- Perspective projection with configurable focal length and zoom
+- Perspective projection with configurable horizontal FOV
 - Z-buffer for correct depth ordering
 - Barycentric triangle rasterization
 - SDL2 GUI window with red or grayscale palettes

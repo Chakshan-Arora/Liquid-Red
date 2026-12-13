@@ -7,7 +7,7 @@ from LiquidRed.camera import Camera, FlyController
 from LiquidRed.events import pressed
 from LiquidRed.grid import Renderer
 
-camera = Camera(z=-1)
+camera = Camera(position=(0, 0, -6), fov=75)
 controller = FlyController(camera)
 renderer = Renderer(camera, np.array([0, 0, -1]), 64, 32)
 half_width, half_height = 4, 3

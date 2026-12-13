@@ -21,7 +21,7 @@ Create a renderer, pass it to :class:`LiquidRed.gui.Window`, and present each fr
    from LiquidRed.grid import Renderer
    from LiquidRed.gui import Window
 
-   camera = Camera(z=-1)
+   camera = Camera(position=(0, 0, -6), fov=75)
    controller = FlyController(camera)
    previous_time = time.perf_counter()
    renderer = Renderer(camera, np.array([0, 0, -1]), 64, 32)
