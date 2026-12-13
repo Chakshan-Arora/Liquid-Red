@@ -362,7 +362,8 @@ class Renderer:
         w3 = point_position_wrt_line(v1, v2, gx, gy) / area
 
         # mask of pixels inside triangle, barrycentric condition of point lying inside triangle
-        inside = (w1 >= 0) & (w2 >= 0) & (w3 >= 0)
+        eps = -1e-9
+        inside = (w1 >= eps) & (w2 >= eps) & (w3 >= eps)
 
         # depth interpolation across all pixels at once
         z = w1 * v1.z + w2 * v2.z + w3 * v3.z
