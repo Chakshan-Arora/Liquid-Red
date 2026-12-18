@@ -1,3 +1,8 @@
+from functools import wraps
+from inspect import signature
+from math import isfinite
+from numbers import Real
+from typing import Any
 import os
 import sys
 
@@ -7,23 +12,265 @@ from .geometry import Point3d, compute_surface_normal, get_lambert_char, point_p
 from .light import Light
 
 
+def _is_finite_point(point: Point3d) -> bool:
+    """Return True if all coordinates of ``point`` are finite numbers."""
+    return isfinite(point.x) and isfinite(point.y) and isfinite(point.z)
+
+
+def _validate_near(near: float) -> float:
+    """Validate and convert ``near`` into a positive finite float."""
+    if isinstance(near, (bool, np.bool_)) or not isinstance(near, Real):
+        raise ValueError(f"near must be a positive finite number, got {near!r}")
+    try:
+        value = float(near)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError(f"near must be a positive finite number, got {near!r}") from error
+    if not np.isfinite(value) or value <= 0.0:
+        raise ValueError(f"near must be a positive finite number, got {near!r}")
+    return value
+
+
+def interpolate_attribute(attr_a: Any, attr_b: Any, t: float) -> Any:
+    """
+    Linearly interpolate a scalar, tuple/list, or ndarray attribute at ``t``.
+
+    Parameters
+    ----------
+    attr_a, attr_b : float, tuple, list, np.ndarray, or None
+        Attribute values at the edge start and end vertices.
+    t : float
+        Interpolation fraction in ``[0, 1]`` along ``attr_a -> attr_b``.
+
+    Returns
+    -------
+    Any
+        Interpolated attribute value (computed in float for integer arrays).
+    """
+    if attr_a is None and attr_b is None:
+        return None
+    if isinstance(attr_a, np.ndarray) and isinstance(attr_b, np.ndarray):
+        if attr_a.shape != attr_b.shape:
+            raise ValueError(f"ndarray attribute shapes differ: {attr_a.shape} vs {attr_b.shape}")
+        if not (
+            (np.issubdtype(attr_a.dtype, np.integer) or np.issubdtype(attr_a.dtype, np.floating))
+            and (np.issubdtype(attr_b.dtype, np.integer) or np.issubdtype(attr_b.dtype, np.floating))
+        ):
+            raise TypeError(f"Unsupported ndarray dtypes: {attr_a.dtype} and {attr_b.dtype}")
+        arr_a = np.asarray(attr_a, dtype=float)
+        return arr_a + float(t) * (np.asarray(attr_b, dtype=float) - arr_a)
+    if isinstance(attr_a, (tuple, list)) and isinstance(attr_b, (tuple, list)):
+        seq_type = list if isinstance(attr_a, list) else tuple
+        return seq_type(interpolate_attribute(a, b, t) for a, b in zip(attr_a, attr_b, strict=True))
+    if (
+        isinstance(attr_a, (Real, np.number))
+        and not isinstance(attr_a, (bool, np.bool_))
+        and isinstance(attr_b, (Real, np.number))
+        and not isinstance(attr_b, (bool, np.bool_))
+    ):
+        fa, fb = float(attr_a), float(attr_b)
+        return fa + float(t) * (fb - fa)
+    raise TypeError(f"Unsupported or mismatched attribute types: {type(attr_a).__name__} and {type(attr_b).__name__}")
+
+
+def _intersect_near_edge(
+    s: Point3d,
+    ds: float,
+    e: Point3d,
+    de: float,
+    near: float,
+) -> tuple[Point3d, float, bool]:
+    """Compute canonical near-plane intersection ``(point, t, swapped)`` for edge ``s -> e``."""
+    if (s.z, s.x, s.y) <= (e.z, e.x, e.y):
+        lo, d_lo, hi, d_hi, swapped = s, ds, e, de, False
+    else:
+        lo, d_lo, hi, d_hi, swapped = e, de, s, ds, True
+    t = min(1.0, max(0.0, d_lo / (d_lo - d_hi)))
+    point = Point3d(lo.x + t * (hi.x - lo.x), lo.y + t * (hi.y - lo.y), float(near))
+    return point, t, swapped
+
+
+def _clip_polygon_near(
+    poly: tuple[Point3d, Point3d, Point3d],
+    near: float,
+    attrs: tuple[Any, Any, Any] | None = None,
+) -> list[Any]:
+    """Clip a triangle against ``z >= near`` and optionally interpolate vertex attributes."""
+    near_val = _validate_near(near)
+    if not all(_is_finite_point(p) for p in poly):
+        return []
+    dists = [p.z - near_val for p in poly]
+    if all(d >= 0.0 for d in dists):
+        tri = (poly[0], poly[1], poly[2])
+        return [(tri, tuple(attrs))] if attrs is not None else [tri]
+    if all(d <= 0.0 for d in dists):
+        return []
+
+    out_pts: list[Point3d] = []
+    out_attrs: list[Any] = []
+
+    def _emit_intersection(s: Point3d, ds: float, e: Point3d, de: float, attr_s: Any, attr_e: Any) -> None:
+        pt, t, swapped = _intersect_near_edge(s, ds, e, de, near_val)
+        out_pts.append(pt)
+        if attrs is not None:
+            interp = interpolate_attribute(attr_e, attr_s, t) if swapped else interpolate_attribute(attr_s, attr_e, t)
+            out_attrs.append(interp)
+
+    for i in range(3):
+        j = (i + 1) % 3
+        s, ds = poly[i], dists[i]
+        e, de = poly[j], dists[j]
+        attr_s = attrs[i] if attrs is not None else None
+        attr_e = attrs[j] if attrs is not None else None
+        s_in, e_in = ds >= 0.0, de >= 0.0
+        if s_in and e_in:
+            out_pts.append(e)
+            if attrs is not None:
+                out_attrs.append(attr_e)
+        elif s_in and not e_in:
+            if ds > 0.0:
+                _emit_intersection(s, ds, e, de, attr_s, attr_e)
+        elif not s_in and e_in:
+            if de > 0.0:
+                _emit_intersection(s, ds, e, de, attr_s, attr_e)
+            out_pts.append(e)
+            if attrs is not None:
+                out_attrs.append(attr_e)
+
+    if len(out_pts) < 3:
+        return []
+    if attrs is not None:
+        return [
+            ((out_pts[0], out_pts[i], out_pts[i + 1]), (out_attrs[0], out_attrs[i], out_attrs[i + 1]))
+            for i in range(1, len(out_pts) - 1)
+        ]
+    return [(out_pts[0], out_pts[i], out_pts[i + 1]) for i in range(1, len(out_pts) - 1)]
+
+
+def clip_triangle_near(
+    v1: Point3d,
+    v2: Point3d,
+    v3: Point3d,
+    near: float = 0.1,
+) -> list[tuple[Point3d, Point3d, Point3d]]:
+    """
+    Clip a camera-space triangle against ``z >= near``, preserving winding order.
+
+    Parameters
+    ----------
+    v1, v2, v3 : Point3d
+        Triangle vertices in camera space.
+    near : float, optional
+        Positive near-plane distance along camera ``+z``. Default is ``0.1``.
+
+    Returns
+    -------
+    list of tuple[Point3d, Point3d, Point3d]
+        Zero, one, or two camera-space triangles in ``z >= near``.
+    """
+    return _clip_polygon_near((v1, v2, v3), near)
+
+
+def clip_triangle_attributes(
+    v1: Point3d,
+    v2: Point3d,
+    v3: Point3d,
+    attrs: tuple[Any, Any, Any],
+    near: float = 0.1,
+) -> list[tuple[tuple[Point3d, Point3d, Point3d], tuple[Any, Any, Any]]]:
+    """
+    Clip a camera-space triangle against ``z >= near`` and interpolate attributes.
+
+    Parameters
+    ----------
+    v1, v2, v3 : Point3d
+        Triangle vertices in camera space.
+    attrs : tuple of (Any, Any, Any)
+        Per-vertex attributes ``(attr1, attr2, attr3)`` interpolated with the same ``t``.
+    near : float, optional
+        Positive near-plane distance along camera ``+z``. Default is ``0.1``.
+
+    Returns
+    -------
+    list of tuple[tuple[Point3d, Point3d, Point3d], tuple[Any, Any, Any]]
+        List of ``(triangle_vertices, triangle_attributes)`` pairs.
+    """
+    if not isinstance(attrs, (tuple, list)) or len(attrs) != 3:
+        raise ValueError(f"attrs must be a tuple or list of 3 items, got {attrs!r}")
+    return _clip_polygon_near((v1, v2, v3), near, attrs=tuple(attrs))
+
+
 def project(func):
     """
-    Decorator to project 3D input points to 2D screen space before rendering.
-
-    This applies ``Renderer.plot_point`` to all positional arguments.
+    Clip ``draw_triangle``/``draw_line`` against ``self.near`` and project to screen space.
 
     Parameters
     ----------
     func : callable
-        Rendering function that operates on projected points.
+        Renderer primitive method expecting screen-space ``Point3d`` arguments.
 
     Returns
     -------
     callable
-        Wrapped function with automatic projection.
+        Wrapped method forwarding all extra positional and keyword arguments.
     """
+    sig = signature(func)
+    param_names = tuple(sig.parameters)[1:]
+    func_name = func.__name__
+
+    def _call_with(self, bound, pts, rest, kwargs):
+        if bound is None:
+            return func(self, *pts, *rest, **kwargs)
+        for idx, pt in enumerate(pts):
+            bound.arguments[param_names[idx]] = pt
+        return func(*bound.args, **bound.kwargs)
+
+    @wraps(func)
     def wrapper(self, *args, **kwargs):
+        if func_name == "draw_triangle":
+            if len(args) >= 3:
+                w1, w2, w3, rest, bound = args[0], args[1], args[2], args[3:], None
+            else:
+                bound = sig.bind(self, *args, **kwargs)
+                w1, w2, w3 = (bound.arguments[k] for k in param_names[:3])
+                rest = ()
+            c1, c2, c3 = self.world_to_camera(w1), self.world_to_camera(w2), self.world_to_camera(w3)
+            if not (_is_finite_point(c1) and _is_finite_point(c2) and _is_finite_point(c3)):
+                return None
+            near = self._near
+            if c1.z >= near and c2.z >= near and c3.z >= near:
+                p1, p2, p3 = self.project_3d(c1), self.project_3d(c2), self.project_3d(c3)
+                if _is_finite_point(p1) and _is_finite_point(p2) and _is_finite_point(p3):
+                    return _call_with(self, bound, (p1, p2, p3), rest, kwargs)
+                return None
+            if c1.z <= near and c2.z <= near and c3.z <= near:
+                return None
+            proj_cache: dict[tuple[float, float, float], Point3d] = {}
+            for tri in clip_triangle_near(c1, c2, c3, near=near):
+                pts = []
+                for p in tri:
+                    key = (p.x, p.y, p.z)
+                    if key not in proj_cache:
+                        proj_cache[key] = self.project_3d(p)
+                    pts.append(proj_cache[key])
+                if all(_is_finite_point(p) for p in pts):
+                    _call_with(self, bound, pts, rest, kwargs)
+            return None
+
+        if func_name == "draw_line":
+            if len(args) >= 2:
+                w1, w2, rest, bound = args[0], args[1], args[2:], None
+            else:
+                bound = sig.bind(self, *args, **kwargs)
+                w1, w2 = bound.arguments[param_names[0]], bound.arguments[param_names[1]]
+                rest = ()
+            c1, c2 = self.world_to_camera(w1), self.world_to_camera(w2)
+            if not (_is_finite_point(c1) and _is_finite_point(c2)) or c1.z < self._near or c2.z < self._near:
+                return None
+            p1, p2 = self.project_3d(c1), self.project_3d(c2)
+            if _is_finite_point(p1) and _is_finite_point(p2):
+                return _call_with(self, bound, (p1, p2), rest, kwargs)
+            return None
+
         arg_list = [self.plot_point(arg) for arg in args]
         return func(self, *arg_list, **kwargs)
 
@@ -47,6 +294,9 @@ class Renderer:
         Width of the rendering grid.
     canvas_height : int
         Height of the rendering grid.
+    near : float, optional
+        Positive distance to the near clipping plane along camera ``+z``.
+        Default is ``0.1``.
 
     Attributes
     ----------
@@ -64,7 +314,8 @@ class Renderer:
         Boolean array marking HUD pixels, or ``None`` before the overlay pass.
     """
 
-    def __init__(self, camera, light_direction_vector, canvas_width, canvas_height):
+    def __init__(self, camera, light_direction_vector, canvas_width, canvas_height, near=0.1):
+        self._near = _validate_near(near)
         self.grid = np.full((canvas_height, canvas_width), " ", dtype="<U1")
         self.camera = camera
         self.light = (
@@ -250,7 +501,12 @@ class Renderer:
 
     def project_3d(self, point):
         """
-        Project a 3D point onto the 2D screen using perspective projection.
+        Project a 3D camera-space point onto the 2D screen using perspective projection.
+
+        Notes
+        -----
+        Divides directly by ``point.z`` (no near clamp): ``z < 0`` divides by signed
+        negative depth, and ``z == 0`` yields ``inf``/``nan`` with a NumPy warning.
 
         Parameters
         ----------
@@ -264,7 +520,7 @@ class Renderer:
         """
         fov_deg = self.camera.effective_fov(self.canvas_width)
         focal_px = (self.canvas_width / 2.0) / np.tan(np.radians(fov_deg) / 2.0)
-        base = max(point.z, 0.01)
+        base = point.z
 
         screen_x = point.x * focal_px / base + self.canvas_width / 2.0
         screen_y = point.y * focal_px / base + self.canvas_height / 2.0
@@ -314,15 +570,41 @@ class Renderer:
 
         return visible
 
+    @property
+    def near(self) -> float:
+        """Positive near-plane distance along camera ``+z``."""
+        return self._near
+
+    @near.setter
+    def near(self, value: float) -> None:
+        self._near = _validate_near(value)
+
+    def world_to_camera(self, p: Point3d) -> Point3d:
+        """
+        Transform a world-space point into camera space (translation, yaw, pitch).
+
+        Parameters
+        ----------
+        p : Point3d
+            Input point in world space.
+
+        Returns
+        -------
+        Point3d
+            Point in camera space (eye at origin, ``+z`` straight ahead).
+        """
+        return self.camera.pitch(
+            self.camera.yaw(
+                Point3d(p.x - self.camera.x, p.y - self.camera.y, p.z - self.camera.z)
+            )
+        )
+
     def plot_point(self, p):
         """
-        Transform a world-space point into screen-space.
+        Transform a world-space point into screen space.
 
-        Applies:
-        - camera translation
-        - yaw rotation
-        - pitch rotation
-        - perspective projection
+        Applies camera translation, yaw, pitch, and ``project_3d`` (signed divide
+        for ``z < 0`` and ``inf``/``nan`` for ``z == 0``).
 
         Parameters
         ----------
@@ -332,13 +614,7 @@ class Renderer:
         -------
         Point3d
         """
-        p = self.project_3d(
-            self.camera.pitch(
-                self.camera.yaw(
-                    Point3d(p.x - self.camera.x, p.y - self.camera.y, p.z - self.camera.z)
-                )
-            )
-        )
+        p = self.project_3d(self.world_to_camera(p))
 
         return Point3d(p.x, p.y, p.z)
 
